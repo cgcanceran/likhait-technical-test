@@ -5,8 +5,8 @@ RSpec.describe "Api::Expenses", type: :request do
   let!(:transport_category) { Category.create!(name: "Transport") }
 
   describe "GET /api/expenses" do
-  let!(:expense1) { Expense.create!(description: "Lunch", amount: 100.00, category: food_category, date: Date.today) }
-  let!(:expense2) { Expense.create!(description: "Taxi", amount: 50.00, category: transport_category, date: Date.today) }
+    let!(:older_expense) { Expense.create!(description: "Lunch", amount: 100.00, category: food_category, date: Date.today - 1) }
+    let!(:newer_expense) { Expense.create!(description: "Taxi", amount: 50.00, category: transport_category, date: Date.today) }
 
     it "returns all expenses with category information" do
       get "/api/expenses"
@@ -16,12 +16,35 @@ RSpec.describe "Api::Expenses", type: :request do
       expect(json.length).to eq(2)
     end
 
-    it "returns expenses in descending order by created_at" do
+    it "returns expenses ordered by date descending" do
       get "/api/expenses"
 
       json = JSON.parse(response.body)
-      expect(json.first["id"]).to eq(expense2.id)
-      expect(json.last["id"]).to eq(expense1.id)
+      expect(json.first["id"]).to eq(newer_expense.id)
+      expect(json.last["id"]).to eq(older_expense.id)
+    end
+
+    context "when filtering by year and month" do
+      let!(:january_expense) { Expense.create!(description: "January Groceries", amount: 80.00, category: food_category, date: Date.new(2025, 1, 15)) }
+      let!(:february_expense) { Expense.create!(description: "February Groceries", amount: 90.00, category: food_category, date: Date.new(2025, 2, 10)) }
+
+      it "returns only expenses matching the given month and year" do
+        get "/api/expenses", params: { year: 2025, month: 1 }
+
+        json = JSON.parse(response.body)
+        descriptions = json.map { |e| e["description"] }
+        expect(descriptions).to include("January Groceries")
+        expect(descriptions).not_to include("February Groceries")
+      end
+
+      it "filters by expense date, not creation date" do
+        get "/api/expenses", params: { year: 2025, month: 2 }
+
+        json = JSON.parse(response.body)
+        descriptions = json.map { |e| e["description"] }
+        expect(descriptions).to include("February Groceries")
+        expect(descriptions).not_to include("January Groceries")
+      end
     end
   end
 
@@ -46,7 +69,7 @@ RSpec.describe "Api::Expenses", type: :request do
         expect(response).to have_http_status(:created)
         json = JSON.parse(response.body)
         expect(json["description"]).to eq("Team Lunch")
-        expect(json["amount"]).to eq("150.5")
+        expect(json["amount"]).to eq(150.5)
       end
     end
 
