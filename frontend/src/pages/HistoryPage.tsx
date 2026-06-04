@@ -12,7 +12,7 @@ import { COLORS } from "../constants/colors";
 
 const HistoryPage: React.FC = () => {
   const [expenses, setExpenses] = useState<Expense[]>([]);
-  const [categories, setCategories] = useState<string[]>([]);
+  const [availableCategories, setAvailableCategories] = useState<string[]>([]);
   const [loading, setLoading] = useState(true);
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [isCategoryModalOpen, setIsCategoryModalOpen] = useState(false);
@@ -59,7 +59,7 @@ const HistoryPage: React.FC = () => {
   const loadCategories = async () => {
     try {
       const data = await fetchCategories();
-      setCategories(data.map((c) => c.name));
+      setAvailableCategories(data.map((c) => c.name));
     } catch (error) {
       console.error("Error fetching categories:", error);
     }
@@ -225,7 +225,7 @@ const HistoryPage: React.FC = () => {
         <ExpenseForm
           onSubmit={handleAddExpense}
           onCancel={() => setIsModalOpen(false)}
-          categories={categories}
+          categories={availableCategories}
         />
       </Modal>
     </div>
